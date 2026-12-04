@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { money, parseMoney, uid, useOrdersApi } from './store';
 import { c } from './theme';
-import { Item, Menu, Order, OrderLine, PayMethod, PickedOption } from './types';
+import { Item, Menu, Order, OrderLine, PayMethod, PickedOption, visibleGroups } from './types';
 import { confirm, notify } from './dialog';
 import { Btn, Chip, Field, Sheet, s as u } from './ui';
 
@@ -148,8 +148,10 @@ export function OrderScreen({ menu, onPlaced }: { menu: Menu; onPlaced: (o: Orde
 
 // ---------- pick options for one item ----------
 function OptionSheet({ menu, item, onClose, onAdd }: { menu: Menu; item: Item; onClose: () => void; onAdd: (l: OrderLine) => void }) {
-  const groups = item.groupIds.map((id) => menu.groups.find((g) => g.id === id)).filter(Boolean) as Menu['groups'];
+  const allGroups = item.groupIds.map((id) => menu.groups.find((g) => g.id === id)).filter(Boolean) as Menu['groups'];
   const [sel, setSel] = useState<Record<string, string[]>>({});
+  // e.g. sweetness and ice only once a milk tea is picked as the set drink
+  const groups = visibleGroups(allGroups, sel);
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState('');
   const cur = menu.currency;

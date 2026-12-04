@@ -1,5 +1,8 @@
 import { Menu } from './types';
 
+// In sets A–C, sweetness and ice only matter when the drink is changed to a milk tea.
+const BOBA_IN_SET = ['set-drink:classic-boba', 'set-drink:brown-sugar-boba', 'set-drink:jasmine-boba'];
+
 // Pop Guys Kitchen menu (from the A3 print menu). Editable in the app (菜單 tab).
 export const seedMenu: Menu = {
   currency: '£',
@@ -24,16 +27,21 @@ export const seedMenu: Menu = {
       { id: 'soda', name: '罐裝汽水', price: 0 },
       { id: 'water', name: '支裝水', price: 0 },
     ] },
+    { id: 'soda-flavour', name: '汽水', min: 1, max: 1, showWhen: ['set-drink:soda', 'soft-drink:soda'], choices: [
+      { id: 'diet-coke', name: 'Diet Coke', price: 0 },
+      { id: 'sprite', name: '雪碧', price: 0 },
+      { id: 'fanta', name: '芬達', price: 0 },
+    ] },
     { id: 'egg', name: '蛋', min: 0, max: 1, choices: [
       { id: 'braised-egg', name: '滷蛋', price: 0 },
       { id: 'onsen-egg', name: '溫泉蛋', price: 0 },
     ] },
-    { id: 'sweet', name: '甜度', min: 0, max: 1, choices: [
+    { id: 'sweet', name: '甜度', min: 0, max: 1, showWhen: BOBA_IN_SET, choices: [
       { id: 'full', name: '全糖', price: 0 },
       { id: 'half', name: '半糖', price: 0 },
       { id: 'none', name: '走甜', price: 0 },
     ] },
-    { id: 'ice', name: '冰', min: 0, max: 1, choices: [
+    { id: 'ice', name: '冰', min: 0, max: 1, showWhen: BOBA_IN_SET, choices: [
       { id: 'full-ice', name: '全冰', price: 0 },
       { id: 'half-ice', name: '半冰', price: 0 },
       { id: 'no-ice', name: '走冰', price: 0 },
@@ -41,9 +49,9 @@ export const seedMenu: Menu = {
   ],
   categories: [
     { id: 'sets', name: '套餐', items: [
-      { id: 'set-a', name: 'Set A 滷肉飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1350, groupIds: ['egg', 'set-drink', 'sweet', 'ice'] },
-      { id: 'set-b', name: 'Set B 豬腳飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['egg', 'set-drink', 'sweet', 'ice'] },
-      { id: 'set-c', name: 'Set C 豬腳拌麵 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['egg', 'set-drink', 'sweet', 'ice'] },
+      { id: 'set-a', name: 'Set A 滷肉飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1350, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'] },
+      { id: 'set-b', name: 'Set B 豬腳飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'] },
+      { id: 'set-c', name: 'Set C 豬腳拌麵 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'] },
       { id: 'set-d', name: 'Set D 滷肉飯 + 珍珠奶茶', price: 1200, groupIds: ['set-d-main', 'egg', 'boba-choice', 'sweet', 'ice'] },
       { id: 'set-e', name: 'Set E 鹽酥雞 + 珍珠奶茶', price: 800, groupIds: ['egg', 'boba-choice', 'sweet', 'ice'] },
     ] },
@@ -59,7 +67,7 @@ export const seedMenu: Menu = {
       { id: 'classic-boba', name: '經典波霸奶茶', price: 400, groupIds: ['sweet', 'ice'] },
       { id: 'brown-sugar-boba', name: '黑糖波霸奶茶', price: 400, groupIds: ['sweet', 'ice'] },
       { id: 'jasmine-boba', name: '茉香珍珠奶綠', price: 400, groupIds: ['sweet', 'ice'] },
-      { id: 'soft-drink', name: '罐裝汽水 / 支裝水', price: 100, groupIds: ['soft-drink'] },
+      { id: 'soft-drink', name: '罐裝汽水 / 支裝水', price: 100, groupIds: ['soft-drink', 'soda-flavour'] },
     ] },
   ],
 };

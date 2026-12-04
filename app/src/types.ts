@@ -2,7 +2,19 @@
 
 export type Choice = { id: string; name: string; price: number };
 /** min 0 = optional, min 1 = must pick; max 1 = pick one, max >1 = pick several */
-export type OptionGroup = { id: string; name: string; min: number; max: number; choices: Choice[] };
+/** showWhen: 'groupId:choiceId' entries. The group appears only once one of them is picked.
+ *  Entries naming a group the item doesn't have are ignored (so the group always shows there). */
+export type OptionGroup = { id: string; name: string; min: number; max: number; choices: Choice[]; showWhen?: string[] };
+
+/** The item's groups that should be shown, given what has been picked so far. */
+export function visibleGroups(groups: OptionGroup[], sel: Record<string, string[]>): OptionGroup[] {
+  const shown: OptionGroup[] = [];
+  for (const g of groups) {
+    const refs = (g.showWhen ?? []).filter((r) => groups.some((x) => x.id === r.split(':')[0]));
+    if (!refs.length || refs.some((r) => { const [gid, cid] = r.split(':'); return shown.some((x) => x.id === gid) && (sel[gid] ?? []).includes(cid); })) shown.push(g);
+  }
+  return shown;
+}
 export type Item = { id: string; name: string; price: number; groupIds: string[]; soldOut?: boolean };
 export type Category = { id: string; name: string; items: Item[] };
 export type Menu = { currency: string; categories: Category[]; groups: OptionGroup[] };

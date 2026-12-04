@@ -77,7 +77,7 @@ export function MenuEditor({ menu, save }: { menu: Menu; save: (m: Menu) => Prom
           <Text style={st.help}>選項組例如「冷熱」「甜度」「跟餐飲品」「加配」。建立之後，喺菜式度揀邊幾組適用。</Text>
           {menu.groups.map((g) => (
             <Pressable key={g.id} style={st.card} onPress={() => setEditGroup({ g: JSON.parse(JSON.stringify(g)), isNew: false })}>
-              <Text style={st.catName}>{g.name}<Text style={st.itemSub}>  {g.min > 0 ? '必揀' : '可選'} · {g.max > 1 ? `最多 ${g.max} 樣` : '揀一樣'}</Text></Text>
+              <Text style={st.catName}>{g.name}<Text style={st.itemSub}>  {g.min > 0 ? '必揀' : '可選'} · {g.max > 1 ? `最多 ${g.max} 樣` : '揀一樣'}{g.showWhen?.length ? ' · 有條件先顯示' : ''}</Text></Text>
               <Text style={st.itemSub}>{g.choices.map((ch) => ch.name + (ch.price ? ` +${money(ch.price, cur)}` : '')).join('、')}</Text>
             </Pressable>
           ))}
@@ -131,6 +131,7 @@ export function MenuEditor({ menu, save }: { menu: Menu; save: (m: Menu) => Prom
       )}
       {editGroup && (
         <GroupSheet
+          all={menu.groups}
           {...editGroup}
           cur={cur}
           onClose={() => setEditGroup(null)}
@@ -204,10 +205,12 @@ function ItemSheet({ menu, edit, onClose, onSave, onDelete }: { menu: Menu; edit
   );
 }
 
-function GroupSheet({ g, isNew, cur, onClose, onSave, onDelete }: { g: OptionGroup; isNew: boolean; cur: string; onClose: () => void; onSave: (g: OptionGroup) => void; onDelete: () => void }) {
+function GroupSheet({ g, all, isNew, cur, onClose, onSave, onDelete }: { g: OptionGroup; all: OptionGroup[]; isNew: boolean; cur: string; onClose: () => void; onSave: (g: OptionGroup) => void; onDelete: () => void }) {
   const [name, setName] = useState(g.name);
   const [required, setRequired] = useState(g.min > 0);
   const [max, setMax] = useState(String(g.max));
+  const [showWhen, setShowWhen] = useState<string[]>(g.showWhen ?? []);
+  const flip = (k: string) => setShowWhen((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
   const [choices, setChoices] = useState<(Choice & { priceText: string })[]>(
     g.choices.map((ch) => ({ ...ch, priceText: ch.price ? (ch.price / 100).toFixed(2) : '' })),
   );
@@ -230,6 +233,15 @@ function GroupSheet({ g, isNew, cur, onClose, onSave, onDelete }: { g: OptionGro
         </View>
       ))}
       <Btn label="＋ 加選擇" onPress={() => setChoices((p) => [...p, { id: uid(), name: '', price: 0, priceText: '' }])} />
+      <Text style={u.label}>只喺揀咗以下選擇先顯示呢組（全部唔揀 = 一直顯示）</Text>
+      {all.filter((o) => o.id !== g.id).map((o) => (
+        <View key={o.id} style={{ gap: 4 }}>
+          <Text style={st.itemSub}>{o.name}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {o.choices.map((ch) => <Chip key={ch.id} label={ch.name} on={showWhen.includes(`${o.id}:${ch.id}`)} onPress={() => flip(`${o.id}:${ch.id}`)} />)}
+          </View>
+        </View>
+      ))}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {!isNew && <Btn label="刪除" onPress={() => confirmDelete(g.name, onDelete)} />}
         <Btn
@@ -244,6 +256,7 @@ function GroupSheet({ g, isNew, cur, onClose, onSave, onDelete }: { g: OptionGro
               min: required ? 1 : 0,
               max: Math.max(1, parseInt(max, 10) || 1),
               choices: choices.filter((ch) => ch.name.trim()).map((ch) => ({ id: ch.id, name: ch.name.trim(), price: parseMoney(ch.priceText) })),
+              ...(showWhen.length ? { showWhen } : {}),
             })
           }
         />
