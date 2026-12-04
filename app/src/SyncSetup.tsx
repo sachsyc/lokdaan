@@ -14,6 +14,17 @@ type SyncCtx = {
   connect: (configText: string, email: string, password: string) => Promise<void>;
   disconnect: () => void;
 };
+// The shop's Firebase project. A web config is public by design; access is limited by the
+// sign-in and by firestore.rules.
+const SHOP_FIREBASE = {
+  apiKey: 'AIzaSyAFjjsVUaJN5JUwQ6IEAv19v8N6YxTEGrM',
+  authDomain: 'lokdaan-31e79.firebaseapp.com',
+  projectId: 'lokdaan-31e79',
+  storageBucket: 'lokdaan-31e79.firebasestorage.app',
+  messagingSenderId: '584546534858',
+  appId: '1:584546534858:web:5c5c6fe263207a50d97b33',
+};
+
 const Ctx = createContext<SyncCtx>({ config: null, connect: async () => {}, disconnect: () => {} });
 export const useSync = () => useContext(Ctx);
 
@@ -62,7 +73,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const ctx: SyncCtx = {
     config: config ?? null,
     async connect(configText, email, password) {
-      const cfg: SyncConfig = { firebase: parseFirebaseConfig(configText), email: email.trim() };
+      const cfg: SyncConfig = { firebase: configText.trim() ? parseFirebaseConfig(configText) : SHOP_FIREBASE, email: email.trim() };
       await startFirebase(cfg.firebase);
       await signIn(cfg.email, password);
       await saveSyncConfig(cfg);
@@ -131,6 +142,7 @@ export function SyncPanel() {
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
+  const [other, setOther] = useState(false);
 
   if (config)
     return (
@@ -144,14 +156,15 @@ export function SyncPanel() {
   return (
     <View style={st.card}>
       <Text style={st.cardTitle}>多部手機同步</Text>
-      <Text style={st.help}>將 Firebase 嘅 firebaseConfig 貼喺下面，再輸入舖頭帳號 email 同密碼。每部手機都做一次。</Text>
-      <Field value={cfgText} onChangeText={setCfgText} placeholder={'const firebaseConfig = {\n  apiKey: "…",\n  …\n};'} multiline autoCapitalize="none" autoCorrect={false} style={{ minHeight: 110, textAlignVertical: 'top', paddingTop: 10, fontSize: 13 }} />
+      <Text style={st.help}>輸入舖頭帳號 email 同密碼，撳「開啟同步」。每部手機都做一次。</Text>
+      {!other && <Text style={st.link} onPress={() => setOther(true)}>用另一個 Firebase 項目…</Text>}
+      {other && <Field value={cfgText} onChangeText={setCfgText} placeholder={'const firebaseConfig = {\n  apiKey: "…",\n  …\n};'} multiline autoCapitalize="none" autoCorrect={false} style={{ minHeight: 110, textAlignVertical: 'top', paddingTop: 10, fontSize: 13 }} />}
       <Field value={email} onChangeText={setEmail} placeholder="舖頭帳號 email" autoCapitalize="none" keyboardType="email-address" autoCorrect={false} />
       <Field value={pw} onChangeText={setPw} placeholder="密碼" secureTextEntry />
       <Btn
         label={busy ? '連接中…' : '開啟同步'}
         kind="red"
-        disabled={busy || !cfgText.trim() || !email.trim() || !pw}
+        disabled={busy || !email.trim() || !pw}
         onPress={async () => {
           setBusy(true);
           try {
@@ -174,5 +187,6 @@ const st = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '900', color: c.text },
   help: { fontSize: 14, color: c.muted },
   card: { backgroundColor: c.bg, borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 12, gap: 8 },
+  link: { fontSize: 13, color: c.muted, textDecorationLine: 'underline' },
   cardTitle: { fontSize: 18, fontWeight: '900', color: c.text },
 });
