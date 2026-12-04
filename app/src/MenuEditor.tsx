@@ -5,6 +5,7 @@ import { c } from './theme';
 import { Category, Choice, Item, Menu, OptionGroup } from './types';
 import { confirm, notify } from './dialog';
 import { SyncPanel } from './SyncSetup';
+import { seedMenu } from './seedMenu';
 import { Btn, Chip, Field, Sheet, s as u } from './ui';
 
 type ItemEdit = { item: Item; catId: string; isNew: boolean };
@@ -260,6 +261,11 @@ function MoreTab({ menu, save }: { menu: Menu; save: (m: Menu) => Promise<void> 
       <View style={st.card}>
         <Field label="貨幣符號" value={curr} onChangeText={setCurr} maxLength={4} />
         <Btn label="儲存" kind="dark" onPress={() => save({ ...menu, currency: curr.trim() || '£' })} />
+      </View>
+      <View style={st.card}>
+        <Text style={st.catName}>Pop Guys 預設菜單</Text>
+        <Text style={st.help}>用最新版本嘅 Pop Guys 菜單（包括蛋、甜度、冰選項），會取代而家個菜單。</Text>
+        <Btn label="載入最新預設菜單" onPress={() => confirm('載入最新預設菜單？', '你自己改過嘅菜單會被取代', '載入', () => save(seedMenu))} />
       </View>
       <View style={st.card}>
         <Text style={st.catName}>備份 / 匯入菜單</Text>

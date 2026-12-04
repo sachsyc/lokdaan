@@ -1,7 +1,5 @@
 # 落單 App
 
-網址：https://sachsyc.github.io/lokdaan/  （網頁 App 喺 docs/ 資料夾，由 app/ 用 `node scripts/build-pwa.mjs` 整出嚟）
-
 落單、睇單（未做／已完成）、記錄、菜單編輯（有選項）。iPhone 同 Android 都用得。
 開咗 Firebase 同步，幾部手機會即時共用同一份菜單同單；冇開就只存喺本機。
 

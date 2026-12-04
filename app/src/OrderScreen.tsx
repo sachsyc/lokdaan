@@ -6,8 +6,6 @@ import { Item, Menu, Order, OrderLine, PayMethod, PickedOption } from './types';
 import { confirm, notify } from './dialog';
 import { Btn, Chip, Field, Sheet, s as u } from './ui';
 
-const QUICK_NOTES = ['走冰', '少冰', '少甜', '走甜', '走青', '走蔥', '少油', '辣', '分開上'];
-
 export function OrderScreen({ menu, onPlaced }: { menu: Menu; onPlaced: (o: Order) => void }) {
   const { width } = useWindowDimensions();
   const wide = width >= 720;
@@ -195,11 +193,6 @@ function OptionSheet({ menu, item, onClose, onAdd }: { menu: Menu; item: Item; o
         </View>
       ))}
       <Text style={st.gTitle}>備註</Text>
-      <View style={st.wrap}>
-        {QUICK_NOTES.filter((n) => !groups.some((g) => g.choices.some((ch) => ch.name === n))).map((n) => (
-          <Pressable key={n} style={st.qn} onPress={() => setNote((v) => (v ? `${v}、${n}` : n))}><Text style={st.qnT}>{n}</Text></Pressable>
-        ))}
-      </View>
       <Field value={note} onChangeText={setNote} placeholder="自己打備註" maxLength={60} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Pressable style={st.qb} onPress={() => setQty((q) => Math.max(1, q - 1))}><Text style={st.qbT}>−</Text></Pressable>
