@@ -216,7 +216,6 @@ function OptionSheet({ menu, item, onClose, onAdd }: { menu: Menu; item: Item; o
 // ---------- checkout ----------
 type Info = { table: string; takeaway: boolean; note: string; pay: PayMethod; cashReceived?: number };
 function CheckoutSheet({ menu, total, onClose, onConfirm }: { menu: Menu; total: number; onClose: () => void; onConfirm: (i: Info) => Promise<void> }) {
-  const [table, setTable] = useState('');
   const [takeaway, setTakeaway] = useState<boolean | null>(null); // must be chosen every order
   const [note, setNote] = useState('');
   const [pay, setPay] = useState<PayMethod>('card');
@@ -240,7 +239,6 @@ function CheckoutSheet({ menu, total, onClose, onConfirm }: { menu: Menu; total:
           </Pressable>
         ))}
       </View>
-      {takeaway === false && <Field label="檯號" value={table} onChangeText={setTable} placeholder="可以唔填" maxLength={10} />}
       <Field label="整張單備註" value={note} onChangeText={setNote} placeholder="可以唔填" maxLength={80} />
       <Text style={u.label}>付款</Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -271,7 +269,7 @@ function CheckoutSheet({ menu, total, onClose, onConfirm }: { menu: Menu; total:
           onPress={async () => {
             setBusy(true);
             try {
-              await onConfirm({ table: takeaway ? '' : table.trim(), takeaway: !!takeaway, note: note.trim(), pay, cashReceived: pay === 'cash' && received ? received : undefined });
+              await onConfirm({ table: '', takeaway: !!takeaway, note: note.trim(), pay, cashReceived: pay === 'cash' && received ? received : undefined });
             } catch (e: any) {
               notify('落單失敗', String(e?.message ?? e));
               setBusy(false);
