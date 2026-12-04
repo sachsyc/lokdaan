@@ -46,7 +46,7 @@ export function RecordsScreen({ menu, today }: { menu: Menu; today: string }) {
             <Text style={st.no}>#{o.number}</Text>
             <View style={{ flex: 1 }}>
               <Text style={st.meta}>
-                {hhmm(o.createdAt)} · {o.takeaway ? '外賣' : o.table ? `檯 ${o.table}` : '堂食'} · {o.status === 'void' ? '已作廢' : o.status === 'done' ? '已完成' : '未做'}
+                {hhmm(o.createdAt)} · {o.takeaway ? '攞走' : o.table ? `而家食 · 檯 ${o.table}` : '而家食'} · {o.status === 'void' ? '已作廢' : o.status === 'done' ? '已完成' : '未做'}
               </Text>
               <Text style={st.items} numberOfLines={1}>{o.lines.map((l) => `${l.qty}× ${l.name}`).join('，')}</Text>
             </View>

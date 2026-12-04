@@ -53,7 +53,7 @@ export function TicketsScreen({ menu, day, focusId }: { menu: Menu; day: string;
               <View style={st.head}>
                 <Text style={[st.no, o.status === 'done' && { color: c.green }]}>#{o.number}</Text>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={st.where}>{o.takeaway ? '外賣' : o.table ? `檯 ${o.table}` : '堂食'}</Text>
+                  <Text style={st.where}>{o.takeaway ? '🥡 攞走' : o.table ? `🍽 而家食 · 檯 ${o.table}` : '🍽 而家食'}</Text>
                   <Text style={[st.time, late && { color: c.red, fontWeight: '900' }]}>
                     {hhmm(o.createdAt)} · {o.status === 'done' ? `${hhmm(o.doneAt ?? o.createdAt)} 完成` : `等咗 ${mins} 分鐘`}
                   </Text>

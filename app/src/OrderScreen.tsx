@@ -217,7 +217,7 @@ function OptionSheet({ menu, item, onClose, onAdd }: { menu: Menu; item: Item; o
 type Info = { table: string; takeaway: boolean; note: string; pay: PayMethod; cashReceived?: number };
 function CheckoutSheet({ menu, total, onClose, onConfirm }: { menu: Menu; total: number; onClose: () => void; onConfirm: (i: Info) => Promise<void> }) {
   const [table, setTable] = useState('');
-  const [takeaway, setTakeaway] = useState(false);
+  const [takeaway, setTakeaway] = useState<boolean | null>(null); // must be chosen every order
   const [note, setNote] = useState('');
   const [pay, setPay] = useState<PayMethod>('card');
   const [recv, setRecv] = useState('');
@@ -232,15 +232,15 @@ function CheckoutSheet({ menu, total, onClose, onConfirm }: { menu: Menu; total:
   return (
     <Sheet visible onClose={onClose} title="落單">
       <Text style={st.bigAmt2}>{money(total, cur)}</Text>
+      <Text style={u.label}>而家食定攞走？</Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Field label="檯號" value={table} onChangeText={setTable} placeholder="例如 5" maxLength={10} style={{ flex: 1 }} />
-        <View style={{ gap: 4, justifyContent: 'flex-end' }}>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            <Chip label="堂食" on={!takeaway} onPress={() => setTakeaway(false)} />
-            <Chip label="外賣" on={takeaway} onPress={() => setTakeaway(true)} />
-          </View>
-        </View>
+        {[false, true].map((t) => (
+          <Pressable key={String(t)} onPress={() => setTakeaway(t)} style={[st.pay, takeaway === t && st.payOn]}>
+            <Text style={[st.payT, takeaway === t && { color: '#fff' }]}>{t ? '🥡 攞走' : '🍽 而家食'}</Text>
+          </Pressable>
+        ))}
       </View>
+      {takeaway === false && <Field label="檯號" value={table} onChangeText={setTable} placeholder="可以唔填" maxLength={10} />}
       <Field label="整張單備註" value={note} onChangeText={setNote} placeholder="可以唔填" maxLength={80} />
       <Text style={u.label}>付款</Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -263,15 +263,15 @@ function CheckoutSheet({ menu, total, onClose, onConfirm }: { menu: Menu; total:
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
         <Btn label="返回" onPress={onClose} />
         <Btn
-          label="確認落單"
+          label={takeaway === null ? '請揀：而家食定攞走' : '確認落單'}
           kind="red"
           big
           style={{ flex: 1 }}
-          disabled={busy || (pay === 'cash' && received > 0 && received < total)}
+          disabled={busy || takeaway === null || (pay === 'cash' && received > 0 && received < total)}
           onPress={async () => {
             setBusy(true);
             try {
-              await onConfirm({ table: table.trim(), takeaway, note: note.trim(), pay, cashReceived: pay === 'cash' && received ? received : undefined });
+              await onConfirm({ table: takeaway ? '' : table.trim(), takeaway: !!takeaway, note: note.trim(), pay, cashReceived: pay === 'cash' && received ? received : undefined });
             } catch (e: any) {
               notify('落單失敗', String(e?.message ?? e));
               setBusy(false);
