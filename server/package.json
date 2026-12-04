@@ -1,0 +1,8 @@
+{
+  "name": "teya-pos-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.js", "mock": "TEYA_MOCK=1 node server.js" },
+  "engines": { "node": ">=20" }
+}

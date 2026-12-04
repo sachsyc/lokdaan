@@ -1,0 +1,11 @@
+node_modules/
+server/.env
+server/data/
+app/.expo/
+app/dist/
+app/android/
+app/ios/
+dist-web/
+firebase/*.log
+*.zip
+*.tar.gz

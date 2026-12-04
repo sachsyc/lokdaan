@@ -1,0 +1,21 @@
+{
+  "categories": [
+    { "id": "drinks", "name": "飲品 Drinks", "items": [
+      { "id": "milk-tea", "name": "港式奶茶 Milk Tea", "priceMinor": 350 },
+      { "id": "lemon-tea", "name": "凍檸茶 Iced Lemon Tea", "priceMinor": 380 },
+      { "id": "yuenyeung", "name": "鴛鴦 Yuenyeung", "priceMinor": 380 },
+      { "id": "coffee", "name": "咖啡 Coffee", "priceMinor": 320 }
+    ]},
+    { "id": "mains", "name": "主食 Mains", "items": [
+      { "id": "pork-chop-rice", "name": "焗豬扒飯 Baked Pork Chop Rice", "priceMinor": 1280 },
+      { "id": "wonton-noodle", "name": "雲吞麵 Wonton Noodles", "priceMinor": 950 },
+      { "id": "beef-ho-fun", "name": "乾炒牛河 Beef Ho Fun", "priceMinor": 1180 },
+      { "id": "char-siu-rice", "name": "叉燒飯 Char Siu Rice", "priceMinor": 1080 }
+    ]},
+    { "id": "snacks", "name": "小食 Snacks", "items": [
+      { "id": "pineapple-bun", "name": "菠蘿油 Pineapple Bun", "priceMinor": 380 },
+      { "id": "egg-tart", "name": "蛋撻 Egg Tart", "priceMinor": 250 },
+      { "id": "french-toast", "name": "西多士 French Toast", "priceMinor": 650 }
+    ]}
+  ]
+}
