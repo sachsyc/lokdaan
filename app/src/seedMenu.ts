@@ -1,53 +1,60 @@
 import { Menu } from './types';
 
-// Starting menu. Replace with the shop's own menu; it can also be edited in the app (菜單 tab).
+// Pop Guys Kitchen menu (from the A3 print menu). Editable in the app (菜單 tab).
 export const seedMenu: Menu = {
   currency: '£',
   groups: [
-    { id: 'temp', name: '冷熱', min: 1, max: 1, choices: [
-      { id: 'hot', name: '熱', price: 0 },
-      { id: 'cold', name: '凍', price: 50 },
+    { id: 'set-drink', name: '套餐飲品', min: 1, max: 1, choices: [
+      { id: 'soda', name: '罐裝汽水', price: 0 },
+      { id: 'water', name: '支裝水', price: 0 },
+      { id: 'classic-boba', name: '轉 經典波霸奶茶', price: 200 },
+      { id: 'brown-sugar-boba', name: '轉 黑糖波霸奶茶', price: 200 },
+      { id: 'jasmine-boba', name: '轉 茉香珍珠奶綠', price: 200 },
+    ] },
+    { id: 'boba-choice', name: '珍珠奶茶', min: 1, max: 1, choices: [
+      { id: 'classic-boba', name: '經典波霸奶茶', price: 0 },
+      { id: 'brown-sugar-boba', name: '黑糖波霸奶茶', price: 0 },
+      { id: 'jasmine-boba', name: '茉香珍珠奶綠', price: 0 },
+    ] },
+    { id: 'set-d-main', name: '主食', min: 1, max: 1, choices: [
+      { id: 'pork-rice', name: '滷肉飯', price: 0 },
+      { id: 'knuckle-rice', name: '轉 豬腳飯', price: 250 },
+    ] },
+    { id: 'soft-drink', name: '汽水 / 水', min: 1, max: 1, choices: [
+      { id: 'soda', name: '罐裝汽水', price: 0 },
+      { id: 'water', name: '支裝水', price: 0 },
     ] },
     { id: 'sweet', name: '甜度', min: 0, max: 1, choices: [
       { id: 'less', name: '少甜', price: 0 },
+      { id: 'half', name: '半糖', price: 0 },
       { id: 'none', name: '走甜', price: 0 },
-      { id: 'more', name: '多甜', price: 0 },
     ] },
     { id: 'ice', name: '冰', min: 0, max: 1, choices: [
       { id: 'less-ice', name: '少冰', price: 0 },
       { id: 'no-ice', name: '走冰', price: 0 },
     ] },
-    { id: 'drink-set', name: '跟餐飲品', min: 1, max: 1, choices: [
-      { id: 'mt', name: '奶茶', price: 0 },
-      { id: 'lt', name: '檸茶', price: 0 },
-      { id: 'cf', name: '咖啡', price: 0 },
-      { id: 'cold-drink', name: '凍飲', price: 50 },
-    ] },
-    { id: 'rice-extra', name: '加配', min: 0, max: 3, choices: [
-      { id: 'egg', name: '加蛋', price: 100 },
-      { id: 'more-rice', name: '加飯', price: 80 },
-      { id: 'veg', name: '加菜', price: 150 },
-    ] },
   ],
   categories: [
+    { id: 'sets', name: '套餐', items: [
+      { id: 'set-a', name: 'Set A 滷肉飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1350, groupIds: ['set-drink', 'sweet', 'ice'] },
+      { id: 'set-b', name: 'Set B 豬腳飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['set-drink', 'sweet', 'ice'] },
+      { id: 'set-c', name: 'Set C 豬腳拌麵 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['set-drink', 'sweet', 'ice'] },
+      { id: 'set-d', name: 'Set D 滷肉飯 + 珍珠奶茶', price: 1200, groupIds: ['set-d-main', 'boba-choice', 'sweet', 'ice'] },
+      { id: 'set-e', name: 'Set E 鹽酥雞 + 珍珠奶茶', price: 800, groupIds: ['boba-choice', 'sweet', 'ice'] },
+    ] },
+    { id: 'a-la-carte', name: '單點', items: [
+      { id: 'pork-trotter-noodles', name: '台式滷豬腳拌麵', price: 1300, groupIds: [] },
+      { id: 'pork-knuckle-rice', name: '台式滷豬腳飯', price: 1300, groupIds: [] },
+      { id: 'onsen-pork-rice', name: '台式溫泉玉子滷肉飯', price: 1000, groupIds: [] },
+      { id: 'pork-rice', name: '台式古早滷肉飯', price: 950, groupIds: [] },
+      { id: 'fried-chicken', name: '鹽酥雞', price: 600, groupIds: [] },
+      { id: 'spring-rolls', name: '椒鹽春卷', price: 450, groupIds: [] },
+    ] },
     { id: 'drinks', name: '飲品', items: [
-      { id: 'milk-tea', name: '港式奶茶', price: 350, groupIds: ['temp', 'sweet', 'ice'] },
-      { id: 'lemon-tea', name: '檸檬茶', price: 380, groupIds: ['temp', 'sweet', 'ice'] },
-      { id: 'yuenyeung', name: '鴛鴦', price: 380, groupIds: ['temp', 'sweet', 'ice'] },
-      { id: 'coffee', name: '咖啡', price: 320, groupIds: ['temp', 'sweet', 'ice'] },
-    ] },
-    { id: 'rice', name: '飯類', items: [
-      { id: 'pork-chop-rice', name: '焗豬扒飯', price: 1280, groupIds: ['drink-set', 'rice-extra'] },
-      { id: 'char-siu-rice', name: '叉燒飯', price: 1080, groupIds: ['drink-set', 'rice-extra'] },
-    ] },
-    { id: 'noodles', name: '粉麵', items: [
-      { id: 'wonton-noodle', name: '雲吞麵', price: 950, groupIds: [] },
-      { id: 'beef-ho-fun', name: '乾炒牛河', price: 1180, groupIds: ['drink-set'] },
-    ] },
-    { id: 'snacks', name: '小食', items: [
-      { id: 'pineapple-bun', name: '菠蘿油', price: 380, groupIds: [] },
-      { id: 'egg-tart', name: '蛋撻', price: 250, groupIds: [] },
-      { id: 'french-toast', name: '西多士', price: 650, groupIds: [] },
+      { id: 'classic-boba', name: '經典波霸奶茶', price: 400, groupIds: ['sweet', 'ice'] },
+      { id: 'brown-sugar-boba', name: '黑糖波霸奶茶', price: 400, groupIds: ['sweet', 'ice'] },
+      { id: 'jasmine-boba', name: '茉香珍珠奶綠', price: 400, groupIds: ['sweet', 'ice'] },
+      { id: 'soft-drink', name: '罐裝汽水 / 支裝水', price: 100, groupIds: ['soft-drink'] },
     ] },
   ],
 };

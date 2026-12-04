@@ -1,6 +1,6 @@
 {
-  "name": "落單",
-  "short_name": "落單",
+  "name": "Pop Guys 落單",
+  "short_name": "Pop Guys 落單",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

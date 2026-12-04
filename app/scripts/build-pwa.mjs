@@ -22,8 +22,8 @@ const version = Date.now().toString(36);
 fs.writeFileSync(
   path.join(out, 'manifest.webmanifest'),
   JSON.stringify({
-    name: '落單',
-    short_name: '落單',
+    name: 'Pop Guys 落單',
+    short_name: 'Pop Guys 落單',
     start_url: './',
     scope: './',
     display: 'standalone',
@@ -63,7 +63,7 @@ self.addEventListener('fetch', (e) => {
 const indexPath = path.join(out, 'index.html');
 let html = fs.readFileSync(indexPath, 'utf8');
 html = html
-  .replace(/<title>.*?<\/title>/, '<title>落單</title>')
+  .replace(/<title>.*?<\/title>/, '<title>Pop Guys 落單</title>')
   .replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">')
   .replace(
     '</head>',

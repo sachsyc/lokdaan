@@ -6,6 +6,7 @@ import { notify, confirm } from './dialog';
 import { BackendContext, localBackend } from './store';
 import { c } from './theme';
 import { Menu } from './types';
+import { seedMenu } from './seedMenu';
 import { Btn, Field } from './ui';
 
 type SyncCtx = {
@@ -72,7 +73,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       });
       if (!cloudMenu) {
         const local = await readJson<Menu | null>('pos.menu.v1', null);
-        if (local) await cloud.saveMenu(local);
+        await cloud.saveMenu(local ?? seedMenu);
       }
       setConfig(cfg);
       setBackend(cloud);
