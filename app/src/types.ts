@@ -17,7 +17,7 @@ export function visibleGroups(groups: OptionGroup[], sel: Record<string, string[
 }
 export type Item = { id: string; name: string; price: number; groupIds: string[]; soldOut?: boolean };
 export type Category = { id: string; name: string; items: Item[] };
-export type Menu = { currency: string; categories: Category[]; groups: OptionGroup[] };
+export type Menu = { currency: string; categories: Category[]; groups: OptionGroup[]; migrations?: string[] };
 
 export type PickedOption = { group: string; name: string; price: number };
 export type OrderLine = {

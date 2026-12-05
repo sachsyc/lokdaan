@@ -74,7 +74,19 @@ html = html
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="落單">
-<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+<script>window.__BUILD = '${new Date().toISOString().slice(0, 16).replace('T', ' ')}';
+// Pick up a new version when the app comes back to the screen (not while an order is being taken).
+async function checkUpdate() {
+  try {
+    if (window.__busy) return;
+    const t = await (await fetch('./?v=' + Date.now(), { cache: 'no-store' })).text();
+    const i = t.indexOf('/js/web/' + 'index-'), src = i < 0 ? '' : t.slice(i, t.indexOf('.js', i) + 3);
+    if (src && !document.querySelector('script[src*="' + src + '"]')) location.reload();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+setInterval(checkUpdate, 5 * 60 * 1000);
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();</script>
 </head>`,
   )

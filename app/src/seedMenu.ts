@@ -1,11 +1,12 @@
 import { Menu } from './types';
 
 // In sets A–C, sweetness and ice only matter when the drink is changed to a milk tea.
-const BOBA_IN_SET = ['set-drink:classic-boba', 'set-drink:brown-sugar-boba', 'set-drink:jasmine-boba'];
+export const BOBA_IN_SET = ['set-drink:classic-boba', 'set-drink:brown-sugar-boba', 'set-drink:jasmine-boba'];
 
 // Pop Guys Kitchen menu (from the A3 print menu). Editable in the app (菜單 tab).
 export const seedMenu: Menu = {
   currency: '£',
+  migrations: ['drink-rules-1'],
   groups: [
     { id: 'set-drink', name: '套餐飲品', min: 1, max: 1, choices: [
       { id: 'soda', name: '罐裝汽水', price: 0 },
@@ -71,3 +72,27 @@ export const seedMenu: Menu = {
     ] },
   ],
 };
+
+/** Brings a menu saved before the drink rules up to date: sweetness/ice only for milk tea in sets,
+ *  and a soda flavour choice. Runs once per menu; returns null when nothing changes. */
+export function upgradeMenu(m: Menu): Menu | null {
+  if (m.migrations?.includes('drink-rules-1')) return null;
+  const x: Menu = JSON.parse(JSON.stringify(m));
+  x.migrations = [...(x.migrations ?? []), 'drink-rules-1'];
+  const setDrink = x.groups.find((g) => g.id === 'set-drink');
+  if (setDrink) {
+    for (const g of x.groups) if ((g.id === 'sweet' || g.id === 'ice') && !g.showWhen?.length) g.showWhen = BOBA_IN_SET;
+    const hasSoda = (gid: string) => x.groups.find((g) => g.id === gid)?.choices.some((c) => c.id === 'soda');
+    if (!x.groups.some((g) => g.id === 'soda-flavour') && hasSoda('set-drink')) {
+      const flavour = seedMenu.groups.find((g) => g.id === 'soda-flavour')!;
+      const idx = x.groups.findIndex((g) => g.id === 'soft-drink');
+      x.groups.splice(idx >= 0 ? idx + 1 : x.groups.length, 0, JSON.parse(JSON.stringify(flavour)));
+      for (const cat of x.categories)
+        for (const it of cat.items) {
+          const at = Math.max(it.groupIds.indexOf('set-drink'), hasSoda('soft-drink') ? it.groupIds.indexOf('soft-drink') : -1);
+          if (at >= 0 && !it.groupIds.includes('soda-flavour')) it.groupIds.splice(at + 1, 0, 'soda-flavour');
+        }
+    }
+  }
+  return x;
+}

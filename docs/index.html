@@ -30,7 +30,19 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="落單">
-<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+<script>window.__BUILD = '2026-12-05 00:01';
+// Pick up a new version when the app comes back to the screen (not while an order is being taken).
+async function checkUpdate() {
+  try {
+    if (window.__busy) return;
+    const t = await (await fetch('./?v=' + Date.now(), { cache: 'no-store' })).text();
+    const i = t.indexOf('/js/web/' + 'index-'), src = i < 0 ? '' : t.slice(i, t.indexOf('.js', i) + 3);
+    if (src && !document.querySelector('script[src*="' + src + '"]')) location.reload();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+setInterval(checkUpdate, 5 * 60 * 1000);
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();</script>
 </head>
 
@@ -39,6 +51,6 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="./_expo/static/js/web/index-6973af2b3de3504148dfb4a13aff9868.js" defer></script>
+  <script src="./_expo/static/js/web/index-ec62eda4ab798ac9db41e2cd62c259a7.js" defer></script>
 </body>
 </html>

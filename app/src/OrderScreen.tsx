@@ -19,6 +19,7 @@ export function OrderScreen({ menu, onPlaced }: { menu: Menu; onPlaced: (o: Orde
   const ordersApi = useOrdersApi();
 
   const cat = menu.categories.find((x) => x.id === catId) ?? menu.categories[0];
+  if (typeof window !== 'undefined') (window as any).__busy = cart.length > 0;
   const total = cart.reduce((t, l) => t + l.unitPrice * l.qty, 0);
   const count = cart.reduce((t, l) => t + l.qty, 0);
   const cols = Math.max(2, Math.floor((wide ? width - 380 : width) / 170));

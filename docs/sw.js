@@ -1,5 +1,5 @@
-const CACHE = 'lokdaan-mx9n5pq5';
-const FILES = ["./","./_expo/static/js/web/index-6973af2b3de3504148dfb4a13aff9868.js","./apple-touch-icon.png","./favicon.ico","./icon-192.png","./icon-512.png","./index.html","./metadata.json","./manifest.webmanifest"];
+const CACHE = 'lokdaan-mx9ndym9';
+const FILES = ["./","./_expo/static/js/web/index-ec62eda4ab798ac9db41e2cd62c259a7.js","./apple-touch-icon.png","./favicon.ico","./icon-192.png","./icon-512.png","./index.html","./metadata.json","./manifest.webmanifest"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

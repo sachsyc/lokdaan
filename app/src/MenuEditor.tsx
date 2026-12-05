@@ -315,6 +315,7 @@ function MoreTab({ menu, save }: { menu: Menu; save: (m: Menu) => Promise<void> 
           }}
         />
       </View>
+      <Text style={[st.help, { textAlign: 'center' }]}>版本 {(globalThis as any).__BUILD ?? 'dev'}</Text>
     </ScrollView>
   );
 }

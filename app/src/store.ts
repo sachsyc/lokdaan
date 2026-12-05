@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Backend, SyncStatus, createLocalBackend, today, uid } from './backend';
-import { seedMenu } from './seedMenu';
+import { seedMenu, upgradeMenu } from './seedMenu';
 import { Menu, Order } from './types';
 
 export { today, uid };
@@ -26,7 +26,13 @@ export function useMenu() {
   const [menu, setMenu] = useState<Menu | null>(null);
   useEffect(() => {
     setMenu(null);
-    return be.watchMenu((m) => setMenu(m ?? seedMenu));
+    return be.watchMenu((m) => {
+      const up = m && upgradeMenu(m);
+      if (up) {
+        setMenu(up);
+        be.saveMenu(up).catch(() => {});
+      } else setMenu(m ?? seedMenu);
+    });
   }, [be]);
   return { menu, save: (m: Menu) => be.saveMenu(m) };
 }
