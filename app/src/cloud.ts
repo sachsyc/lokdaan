@@ -5,7 +5,9 @@ import * as FA from 'firebase/auth';
 import { connectFirestoreEmulator } from 'firebase/firestore';
 import {
   Firestore,
+  FieldPath,
   arrayUnion,
+  deleteField,
   collection,
   doc,
   getDoc,
@@ -19,6 +21,7 @@ import {
   query,
   runTransaction,
   setDoc,
+  updateDoc,
   where,
 } from 'firebase/firestore';
 import { Platform } from 'react-native';
@@ -94,6 +97,23 @@ export const signIn = (email: string, password: string) => FA.signInWithEmailAnd
 export const signOut = () => (auth ? FA.signOut(auth) : Promise.resolve());
 export const onUser = (cb: (u: FA.User | null) => void) => FA.onAuthStateChanged(auth!, cb);
 
+// Ticks are kept in a map on the order (ticks.<lineId> / ticks.<lineId>~<part>), so each tick is its
+// own field: it shows at once on this phone, works offline, and two phones ticking different things
+// never overwrite each other.
+type Ticks = Record<string, boolean>;
+const tickKey = (lineId: string, part?: number) => (part === undefined ? lineId : `${lineId}~${part}`);
+function applyTicks(raw: Order & { ticks?: Ticks }): Order {
+  const t = raw.ticks;
+  delete raw.ticks;
+  if (t)
+    for (const l of raw.lines) {
+      if (t[l.id] !== undefined) l.done = t[l.id];
+      l.parts?.forEach((p, i) => { const v = t[tickKey(l.id, i)]; if (v !== undefined) p.done = v; });
+    }
+  return raw;
+}
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+
 const withTimeout = <T,>(p: Promise<T>, ms: number) =>
   Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
@@ -113,7 +133,7 @@ export function createCloudBackend(): Backend {
         query(collection(d, 'orders'), where('day', '==', day)),
         { includeMetadataChanges: true },
         (s) => {
-          const list = s.docs.map((x) => x.data() as Order).sort((a, b) => a.number - b.number || a.createdAt - b.createdAt);
+          const list = s.docs.map((x) => applyTicks(x.data() as Order)).sort((a, b) => a.number - b.number || a.createdAt - b.createdAt);
           lastLists.set(day, list);
           cb(list);
           onStatus?.(s.metadata.fromCache ? 'offline' : 'ok');
@@ -147,25 +167,33 @@ export function createCloudBackend(): Backend {
       setDoc(doc(d, 'meta', 'days'), { list: arrayUnion(day) }, { merge: true }).catch(() => {});
       return order;
     },
-    async updateOrder(_day, id, fn) {
-      try {
-        await withTimeout(
-          runTransaction(d, async (tx) => {
-            const s = await tx.get(orderRef(id));
-            if (!s.exists()) return;
-            const o = s.data() as Order;
-            fn(o);
-            tx.set(orderRef(id), JSON.parse(JSON.stringify(o)));
-          }),
-          6000,
-        );
-      } catch {
-        const s = await getDocFromCache(orderRef(id)).catch(() => null);
+    async updateOrder(day, id, fn) {
+      // Work from what this phone already shows (kept live by watchOrders); no waiting for the server.
+      let base = lastLists.get(day)?.find((x) => x.id === id);
+      if (!base) {
+        const s = (await getDocFromCache(orderRef(id)).catch(() => null)) ?? (await getDoc(orderRef(id)).catch(() => null));
         if (!s?.exists()) return;
-        const o = s.data() as Order;
-        fn(o);
-        setDoc(orderRef(id), JSON.parse(JSON.stringify(o))).catch(() => {});
+        base = applyTicks(s.data() as Order);
       }
+      const before = clone(base);
+      const after = clone(base);
+      fn(after);
+      const pairs: unknown[] = [];
+      after.lines.forEach((l, li) => {
+        const b = before.lines[li];
+        if (!b || b.id !== l.id) return;
+        if (!!l.done !== !!b.done) pairs.push(new FieldPath('ticks', tickKey(l.id)), !!l.done);
+        l.parts?.forEach((p, i) => { if (!!p.done !== !!b.parts?.[i]?.done) pairs.push(new FieldPath('ticks', tickKey(l.id, i)), !!p.done); });
+      });
+      for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) {
+        if (k === 'lines') continue;
+        const a = (after as any)[k], b = (before as any)[k];
+        if (JSON.stringify(a) !== JSON.stringify(b)) pairs.push(k, a === undefined ? deleteField() : a);
+      }
+      if (!pairs.length) return;
+      const [f, v, ...rest] = pairs;
+      // Applied locally at once (the list updates straight away); sent to the server in the background.
+      updateDoc(orderRef(id), f as string, v, ...rest).catch((e) => console.warn('update failed', e));
     },
     async days() {
       const s = await getDoc(doc(d, 'meta', 'days')).catch(() => null);
