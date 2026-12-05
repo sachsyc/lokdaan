@@ -6,7 +6,7 @@ export const BOBA_IN_SET = ['set-drink:classic-boba', 'set-drink:brown-sugar-bob
 // Pop Guys Kitchen menu (from the A3 print menu). Editable in the app (菜單 tab).
 export const seedMenu: Menu = {
   currency: '£',
-  migrations: ['drink-rules-1', 'set-parts-1'],
+  migrations: ['drink-rules-1', 'set-parts-1', 'snack-bag-1'],
   groups: [
     { id: 'set-drink', name: '套餐飲品', min: 1, max: 1, choices: [
       { id: 'soda', name: '罐裝汽水', price: 0 },
@@ -23,6 +23,7 @@ export const seedMenu: Menu = {
     { id: 'set-d-main', name: '主食', min: 1, max: 1, choices: [
       { id: 'pork-rice', name: '滷肉飯', price: 0 },
       { id: 'knuckle-rice', name: '轉 豬腳飯', price: 250 },
+      { id: 'knuckle-noodles', name: '轉 豬腳拌麵', price: 250 },
     ] },
     { id: 'soft-drink', name: '汽水 / 水', min: 1, max: 1, choices: [
       { id: 'soda', name: '罐裝汽水', price: 0 },
@@ -51,13 +52,13 @@ export const seedMenu: Menu = {
   categories: [
     { id: 'sets', name: '套餐', items: [
       { id: 'set-a', name: 'Set A 滷肉飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1350, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'],
-        parts: [{ name: '滷肉飯', groupIds: ['egg'] }, { name: '鹽酥雞 3件' }, { name: '椒鹽春卷 3件' }, { name: '飲品', groupIds: ['set-drink', 'soda-flavour', 'sweet', 'ice'] }] },
+        parts: [{ name: '滷肉飯', groupIds: ['egg'] }, { name: '小食袋' }, { name: '飲品', groupIds: ['set-drink', 'soda-flavour', 'sweet', 'ice'] }] },
       { id: 'set-b', name: 'Set B 豬腳飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'],
-        parts: [{ name: '豬腳飯', groupIds: ['egg'] }, { name: '鹽酥雞 3件' }, { name: '椒鹽春卷 3件' }, { name: '飲品', groupIds: ['set-drink', 'soda-flavour', 'sweet', 'ice'] }] },
+        parts: [{ name: '豬腳飯', groupIds: ['egg'] }, { name: '小食袋' }, { name: '飲品', groupIds: ['set-drink', 'soda-flavour', 'sweet', 'ice'] }] },
       { id: 'set-c', name: 'Set C 豬腳拌麵 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'],
-        parts: [{ name: '豬腳拌麵', groupIds: ['egg'] }, { name: '鹽酥雞 3件' }, { name: '椒鹽春卷 3件' }, { name: '飲品', groupIds: ['set-drink', 'soda-flavour', 'sweet', 'ice'] }] },
+        parts: [{ name: '豬腳拌麵', groupIds: ['egg'] }, { name: '小食袋' }, { name: '飲品', groupIds: ['set-drink', 'soda-flavour', 'sweet', 'ice'] }] },
       { id: 'set-d', name: 'Set D 滷肉飯 + 珍珠奶茶', price: 1200, groupIds: ['set-d-main', 'egg', 'boba-choice', 'sweet', 'ice'],
-        parts: [{ name: '飯', groupIds: ['set-d-main', 'egg'] }, { name: '珍珠奶茶', groupIds: ['boba-choice', 'sweet', 'ice'] }] },
+        parts: [{ name: '主食', groupIds: ['set-d-main', 'egg'] }, { name: '珍珠奶茶', groupIds: ['boba-choice', 'sweet', 'ice'] }] },
       { id: 'set-e', name: 'Set E 鹽酥雞 + 珍珠奶茶', price: 800, groupIds: ['egg', 'boba-choice', 'sweet', 'ice'],
         parts: [{ name: '鹽酥雞' }, { name: '珍珠奶茶', groupIds: ['boba-choice', 'sweet', 'ice'] }] },
     ] },
@@ -85,7 +86,30 @@ export function upgradeMenu(m: Menu): Menu | null {
   const x: Menu = JSON.parse(JSON.stringify(m));
   if (!x.migrations?.includes('drink-rules-1')) { drinkRules(x); changed = true; }
   if (!x.migrations?.includes('set-parts-1')) { setParts(x); changed = true; }
+  if (!x.migrations?.includes('snack-bag-1')) { snackBag(x); changed = true; }
   return changed ? x : null;
+}
+
+/** Set D can switch to pork knuckle noodles (+£2.50); the chicken and spring rolls of sets A–C are packed
+ *  together as one 小食袋. */
+function snackBag(x: Menu) {
+  x.migrations = [...(x.migrations ?? []), 'snack-bag-1'];
+  const main = x.groups.find((g) => g.id === 'set-d-main');
+  if (main && !main.choices.some((c) => c.id === 'knuckle-noodles')) {
+    const at = main.choices.findIndex((c) => c.id === 'knuckle-rice');
+    main.choices.splice(at >= 0 ? at + 1 : main.choices.length, 0, { id: 'knuckle-noodles', name: '轉 豬腳拌麵', price: 250 });
+  }
+  for (const cat of x.categories)
+    for (const it of cat.items) {
+      if (!it.parts) continue;
+      const i = it.parts.findIndex((p) => p.name === '鹽酥雞 3件');
+      const j = it.parts.findIndex((p) => p.name === '椒鹽春卷 3件');
+      if (i >= 0 && j >= 0) {
+        it.parts[Math.min(i, j)] = { name: '小食袋' };
+        it.parts.splice(Math.max(i, j), 1);
+      }
+      if (it.id === 'set-d') it.parts.forEach((p) => { if (p.name === '飯') p.name = '主食'; });
+    }
 }
 
 /** Sets get their parts (rice, chicken, spring rolls, drink…) so each can be ticked when packing. */
