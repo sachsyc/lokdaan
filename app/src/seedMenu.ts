@@ -6,7 +6,7 @@ export const BOBA_IN_SET = ['set-drink:classic-boba', 'set-drink:brown-sugar-bob
 // Pop Guys Kitchen menu (from the A3 print menu). Editable in the app (菜單 tab).
 export const seedMenu: Menu = {
   currency: '£',
-  migrations: ['drink-rules-1', 'set-parts-1', 'snack-bag-1'],
+  migrations: ['drink-rules-1', 'set-parts-1', 'snack-bag-1', 'egg-rice-noodles-1'],
   groups: [
     { id: 'set-drink', name: '套餐飲品', min: 1, max: 1, choices: [
       { id: 'soda', name: '罐裝汽水', price: 0 },
@@ -59,11 +59,11 @@ export const seedMenu: Menu = {
         parts: [{ name: '豬腳拌麵', groupIds: ['egg'] }, { name: '小食袋' }, { name: '飲品', groupIds: ['set-drink', 'soda-flavour', 'sweet', 'ice'] }] },
       { id: 'set-d', name: 'Set D 滷肉飯 + 珍珠奶茶', price: 1200, groupIds: ['set-d-main', 'egg', 'boba-choice', 'sweet', 'ice'],
         parts: [{ name: '主食', groupIds: ['set-d-main', 'egg'] }, { name: '珍珠奶茶', groupIds: ['boba-choice', 'sweet', 'ice'] }] },
-      { id: 'set-e', name: 'Set E 鹽酥雞 + 珍珠奶茶', price: 800, groupIds: ['egg', 'boba-choice', 'sweet', 'ice'],
+      { id: 'set-e', name: 'Set E 鹽酥雞 + 珍珠奶茶', price: 800, groupIds: ['boba-choice', 'sweet', 'ice'],
         parts: [{ name: '鹽酥雞' }, { name: '珍珠奶茶', groupIds: ['boba-choice', 'sweet', 'ice'] }] },
     ] },
     { id: 'a-la-carte', name: '單點', items: [
-      { id: 'pork-trotter-noodles', name: '台式滷豬腳拌麵', price: 1300, groupIds: [] },
+      { id: 'pork-trotter-noodles', name: '台式滷豬腳拌麵', price: 1300, groupIds: ['egg'] },
       { id: 'pork-knuckle-rice', name: '台式滷豬腳飯', price: 1300, groupIds: ['egg'] },
       { id: 'onsen-pork-rice', name: '台式溫泉玉子滷肉飯', price: 1000, groupIds: ['egg'] },
       { id: 'pork-rice', name: '台式古早滷肉飯', price: 950, groupIds: ['egg'] },
@@ -87,7 +87,21 @@ export function upgradeMenu(m: Menu): Menu | null {
   if (!x.migrations?.includes('drink-rules-1')) { drinkRules(x); changed = true; }
   if (!x.migrations?.includes('set-parts-1')) { setParts(x); changed = true; }
   if (!x.migrations?.includes('snack-bag-1')) { snackBag(x); changed = true; }
+  if (!x.migrations?.includes('egg-rice-noodles-1')) { eggRiceNoodles(x); changed = true; }
   return changed ? x : null;
+}
+
+/** Egg only with rice or noodles: not in Set E (fried chicken + milk tea); added to the noodles. */
+function eggRiceNoodles(x: Menu) {
+  x.migrations = [...(x.migrations ?? []), 'egg-rice-noodles-1'];
+  for (const cat of x.categories)
+    for (const it of cat.items) {
+      if (it.id === 'set-e') {
+        it.groupIds = it.groupIds.filter((g) => g !== 'egg');
+        it.parts?.forEach((p) => { if (p.groupIds) p.groupIds = p.groupIds.filter((g) => g !== 'egg'); });
+      }
+      if (it.id === 'pork-trotter-noodles' && !it.groupIds.includes('egg') && x.groups.some((g) => g.id === 'egg')) it.groupIds = ['egg', ...it.groupIds];
+    }
 }
 
 /** Set D can switch to pork knuckle noodles (+£2.50); the chicken and spring rolls of sets A–C are packed
