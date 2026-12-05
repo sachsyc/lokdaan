@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { money, parseMoney, uid } from './store';
 import { c } from './theme';
-import { Category, Choice, Item, Menu, OptionGroup } from './types';
+import { Category, Choice, Item, Menu, OptionGroup, ItemPart } from './types';
 import { confirm, notify } from './dialog';
 import { SyncPanel } from './SyncSetup';
 import { seedMenu } from './seedMenu';
@@ -180,6 +180,8 @@ function ItemSheet({ menu, edit, onClose, onSave, onDelete }: { menu: Menu; edit
   const [catId, setCatId] = useState(edit.catId);
   const [groupIds, setGroupIds] = useState(edit.item.groupIds);
   const [soldOut, setSoldOut] = useState(!!edit.item.soldOut);
+  const [parts, setParts] = useState<ItemPart[]>(edit.item.parts ?? []);
+  const setPart = (i: number, patch: Partial<ItemPart>) => setParts((p) => p.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   return (
     <Sheet visible onClose={onClose} title={edit.isNew ? '新菜式' : '改菜式'}>
       <Field label="名稱" value={name} onChangeText={setName} placeholder="例如 焗豬扒飯" autoFocus={edit.isNew} />
@@ -193,13 +195,31 @@ function ItemSheet({ menu, edit, onClose, onSave, onDelete }: { menu: Menu; edit
         ))}
         {!menu.groups.length && <Text style={st.help}>未有選項組，去「選項」分頁加。</Text>}
       </View>
+      <Text style={u.label}>餐嘅組成（執單時逐樣剔；單點唔使填）</Text>
+      {parts.map((pt, i) => (
+        <View key={i} style={{ gap: 6, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: c.border }}>
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+            <Field value={pt.name} onChangeText={(v) => setPart(i, { name: v })} placeholder="例如 滷肉飯" style={{ flex: 1 }} />
+            <Pressable style={st.mini} onPress={() => setParts((p) => p.filter((_, k) => k !== i))}><Text style={st.miniT}>✕</Text></Pressable>
+          </View>
+          {groupIds.length > 0 && <Text style={st.itemSub}>喺呢樣下面顯示嘅選項：</Text>}
+          <View style={st.wrap}>
+            {groupIds.map((gid) => {
+              const g = menu.groups.find((x) => x.id === gid);
+              const on = !!pt.groupIds?.includes(gid);
+              return g ? <Chip key={gid} label={g.name} on={on} onPress={() => setPart(i, { groupIds: on ? pt.groupIds!.filter((x) => x !== gid) : [...(pt.groupIds ?? []), gid] })} /> : null;
+            })}
+          </View>
+        </View>
+      ))}
+      <Btn label="＋ 加一樣" onPress={() => setParts((p) => [...p, { name: '', groupIds: [] }])} />
       <View style={st.switchRow}>
         <Text style={st.itemName}>售罄（暫停供應）</Text>
         <Switch value={soldOut} onValueChange={setSoldOut} />
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {!edit.isNew && <Btn label="刪除" onPress={() => confirmDelete(edit.item.name, onDelete)} />}
-        <Btn label="儲存" kind="red" style={{ flex: 1 }} disabled={!name.trim()} onPress={() => onSave({ ...edit.item, name: name.trim(), price: parseMoney(price), groupIds, soldOut }, catId)} />
+        <Btn label="儲存" kind="red" style={{ flex: 1 }} disabled={!name.trim()} onPress={() => onSave({ ...edit.item, name: name.trim(), price: parseMoney(price), groupIds, soldOut, parts: parts.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), groupIds: (p.groupIds ?? []).filter((g) => groupIds.includes(g)) })) }, catId)} />
       </View>
     </Sheet>
   );

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { money, parseMoney, uid, useOrdersApi } from './store';
 import { c } from './theme';
-import { Item, Menu, Order, OrderLine, PayMethod, PickedOption, visibleGroups } from './types';
+import { Item, Menu, Order, OrderLine, PayMethod, LinePart, PickedOption, visibleGroups } from './types';
 import { confirm, notify } from './dialog';
 import { Btn, Chip, Field, Sheet, s as u } from './ui';
 
@@ -166,9 +166,17 @@ function OptionSheet({ menu, item, onClose, onAdd }: { menu: Menu; item: Item; o
       return { ...p, [gid]: [...now, cid] };
     });
 
-  const picked: PickedOption[] = groups.flatMap((g) =>
-    (sel[g.id] ?? []).map((cid) => g.choices.find((x) => x.id === cid)).filter(Boolean).map((ch) => ({ group: g.name, name: ch!.name, price: ch!.price })),
+  const pickedG = groups.flatMap((g) =>
+    (sel[g.id] ?? []).map((cid) => g.choices.find((x) => x.id === cid)).filter(Boolean).map((ch) => ({ gid: g.id, opt: { group: g.name, name: ch!.name, price: ch!.price } as PickedOption })),
   );
+  const picked = pickedG.map((p) => p.opt);
+  // Sets: one tick per part, with its options under it; an option no part claims gets its own tick.
+  const parts: LinePart[] | undefined = item.parts?.length
+    ? [
+        ...item.parts.map((pt) => ({ name: pt.name, options: pickedG.filter((p) => pt.groupIds?.includes(p.gid)).map((p) => p.opt), done: false })),
+        ...pickedG.filter((p) => !item.parts!.some((pt) => pt.groupIds?.includes(p.gid))).map((p) => ({ name: `${p.opt.group}：${p.opt.name}`, options: [], done: false })),
+      ]
+    : undefined;
   const missing = groups.filter((g) => (sel[g.id]?.length ?? 0) < g.min);
   const unit = item.price + picked.reduce((t, o) => t + o.price, 0);
 
@@ -207,7 +215,7 @@ function OptionSheet({ menu, item, onClose, onAdd }: { menu: Menu; item: Item; o
           big
           style={{ flex: 1 }}
           disabled={missing.length > 0}
-          onPress={() => onAdd({ id: uid(), itemId: item.id, name: item.name, unitPrice: unit, options: picked, qty, note: note.trim(), done: false })}
+          onPress={() => onAdd({ id: uid(), itemId: item.id, name: item.name, unitPrice: unit, options: picked, ...(parts ? { parts } : {}), qty, note: note.trim(), done: false })}
         />
       </View>
     </Sheet>

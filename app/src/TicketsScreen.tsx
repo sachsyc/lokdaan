@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { hhmm, money, useOrders, useOrdersApi, useTick } from './store';
 import { c } from './theme';
-import { Menu, Order, PAY_LABEL } from './types';
+import { Menu, Order, OrderLine, PAY_LABEL } from './types';
 import { Btn, Chip, s as u } from './ui';
 
 export function TicketsScreen({ menu, day, focusId }: { menu: Menu; day: string; focusId?: string }) {
@@ -19,17 +19,31 @@ export function TicketsScreen({ menu, day, focusId }: { menu: Menu; day: string;
   const itemsLeft = pending.reduce((t, o) => t + o.lines.filter((l) => !l.done).reduce((a, l) => a + l.qty, 0), 0);
 
   // Set (not flip) the state, so a retried update can't undo itself.
+  const settle = (x: Order) => {
+    if (x.lines.every((y) => y.done)) { x.status = 'done'; x.doneAt = x.doneAt ?? Date.now(); }
+    else if (x.status === 'done') { x.status = 'pending'; x.doneAt = undefined; }
+  };
+  const setLine = (l: OrderLine, done: boolean) => { l.done = done; l.parts?.forEach((p) => (p.done = done)); };
   const toggleLine = (o: Order, lineId: string) => {
     const target = !o.lines.find((y) => y.id === lineId)?.done;
     return ordersApi.update(day, o.id, (x) => {
       const l = x.lines.find((y) => y.id === lineId);
-      if (l) l.done = target;
-      if (x.lines.every((y) => y.done)) { x.status = 'done'; x.doneAt = x.doneAt ?? Date.now(); }
-      else if (x.status === 'done') { x.status = 'pending'; x.doneAt = undefined; }
+      if (l) setLine(l, target);
+      settle(x);
     });
   };
-  const finish = (o: Order) => ordersApi.update(day, o.id, (x) => { x.lines.forEach((l) => (l.done = true)); x.status = 'done'; x.doneAt = Date.now(); });
-  const reopen = (o: Order) => ordersApi.update(day, o.id, (x) => { x.status = 'pending'; x.doneAt = undefined; x.lines.forEach((l) => (l.done = false)); });
+  const togglePart = (o: Order, lineId: string, i: number) => {
+    const target = !o.lines.find((y) => y.id === lineId)?.parts?.[i]?.done;
+    return ordersApi.update(day, o.id, (x) => {
+      const l = x.lines.find((y) => y.id === lineId);
+      if (!l?.parts?.[i]) return;
+      l.parts[i].done = target;
+      l.done = l.parts.every((p) => p.done);
+      settle(x);
+    });
+  };
+  const finish = (o: Order) => ordersApi.update(day, o.id, (x) => { x.lines.forEach((l) => setLine(l, true)); x.status = 'done'; x.doneAt = Date.now(); });
+  const reopen = (o: Order) => ordersApi.update(day, o.id, (x) => { x.status = 'pending'; x.doneAt = undefined; x.lines.forEach((l) => setLine(l, false)); });
 
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
@@ -61,22 +75,35 @@ export function TicketsScreen({ menu, day, focusId }: { menu: Menu; day: string;
                 <Text style={[st.pay, o.pay === 'unpaid' && st.payUnpaid]}>{PAY_LABEL[o.pay]}</Text>
               </View>
               {o.lines.map((l) => (
-                <Pressable key={l.id} onPress={() => toggleLine(o, l.id)} style={st.line}>
-                  <View style={[st.box, l.done && st.boxOn]}>{l.done && <Text style={st.tick}>✓</Text>}</View>
-                  <Text style={[st.q, l.done && st.struck]}>{l.qty}×</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[st.name, l.done && st.struck]}>{l.name}</Text>
-                    {l.options.map((x, i) => (
-                      <Text key={i} style={[st.opt, l.done && st.struck]}>▸ {x.group}：{x.name}</Text>
-                    ))}
-                    {!!l.note && <Text style={[st.opt, st.noteLine, l.done && st.struck]}>※ {l.note}</Text>}
-                  </View>
-                </Pressable>
+                <View key={l.id} style={st.line}>
+                  <Pressable onPress={() => toggleLine(o, l.id)} style={st.lineHead}>
+                    <View style={[st.box, l.done && st.boxOn]}>{l.done && <Text style={st.tick}>✓</Text>}</View>
+                    <Text style={[st.q, l.done && st.struck]}>{l.qty}×</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[st.name, l.done && st.struck]}>{l.name}</Text>
+                      {!l.parts && l.options.map((x, i) => (
+                        <Text key={i} style={[st.opt, l.done && st.struck]}>▸ {x.group}：{x.name}</Text>
+                      ))}
+                      {!!l.note && <Text style={[st.opt, st.noteLine, l.done && st.struck]}>※ {l.note}</Text>}
+                    </View>
+                  </Pressable>
+                  {l.parts?.map((p, i) => (
+                    <Pressable key={i} onPress={() => togglePart(o, l.id, i)} style={st.part}>
+                      <View style={[st.sbox, p.done && st.boxOn]}>{p.done && <Text style={st.stick}>✓</Text>}</View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[st.partName, p.done && st.struck]}>{l.qty > 1 ? `${l.qty}× ` : ''}{p.name}</Text>
+                        {p.options.map((x, k) => (
+                          <Text key={k} style={[st.opt, p.done && st.struck]}>▸ {x.group}：{x.name}</Text>
+                        ))}
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
               ))}
               {!!o.note && <Text style={st.note}>備註：{o.note}</Text>}
               <View style={st.foot}>
                 <Text style={st.total}>
-                  {o.lines.filter((l) => l.done).length}/{o.lines.length} 樣{'\n'}{money(o.total, menu.currency)}
+                  {o.lines.reduce((t, l) => t + (l.parts ? l.parts.filter((p) => p.done).length : l.done ? 1 : 0), 0)}/{o.lines.reduce((t, l) => t + (l.parts?.length ?? 1), 0)} 樣{'\n'}{money(o.total, menu.currency)}
                 </Text>
                 {o.status === 'pending' ? (
                   <Btn label="✓ 完成呢張單" kind="green" big onPress={() => finish(o)} style={{ flex: 1 }} />
@@ -103,7 +130,12 @@ const st = StyleSheet.create({
   time: { fontSize: 13, color: c.muted },
   pay: { fontSize: 13, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: c.bg, color: c.text, overflow: 'hidden', alignSelf: 'flex-start' },
   payUnpaid: { backgroundColor: c.redSoft, color: c.red },
-  line: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderColor: c.slipLine },
+  line: { paddingVertical: 9, borderBottomWidth: 1, borderColor: c.slipLine, gap: 2 },
+  lineHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  part: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginLeft: 38, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.035)', marginTop: 4 },
+  sbox: { width: 24, height: 24, borderRadius: 5, borderWidth: 2, borderColor: c.text, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  stick: { color: '#fff', fontWeight: '900', fontSize: 14 },
+  partName: { fontSize: 18, fontWeight: '700', color: c.text },
   box: { width: 28, height: 28, borderRadius: 6, borderWidth: 2.5, borderColor: c.text, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   boxOn: { backgroundColor: c.green, borderColor: c.green },
   tick: { color: '#fff', fontWeight: '900', fontSize: 16 },

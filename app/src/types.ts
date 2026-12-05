@@ -15,17 +15,22 @@ export function visibleGroups(groups: OptionGroup[], sel: Record<string, string[
   }
   return shown;
 }
-export type Item = { id: string; name: string; price: number; groupIds: string[]; soldOut?: boolean };
+/** A part of a set (e.g. rice, fried chicken, drink) that is ticked on its own when packing the order.
+ *  groupIds: options shown under this part (e.g. the drink choice under 飲品). */
+export type ItemPart = { name: string; groupIds?: string[] };
+export type Item = { id: string; name: string; price: number; groupIds: string[]; soldOut?: boolean; parts?: ItemPart[] };
 export type Category = { id: string; name: string; items: Item[] };
 export type Menu = { currency: string; categories: Category[]; groups: OptionGroup[]; migrations?: string[] };
 
 export type PickedOption = { group: string; name: string; price: number };
+export type LinePart = { name: string; options: PickedOption[]; done: boolean };
 export type OrderLine = {
   id: string;
   itemId: string;
   name: string;
   unitPrice: number; // base price + options
   options: PickedOption[];
+  parts?: LinePart[]; // sets: each part ticked separately
   qty: number;
   note: string;
   done: boolean;

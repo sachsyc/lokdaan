@@ -6,7 +6,7 @@ export const BOBA_IN_SET = ['set-drink:classic-boba', 'set-drink:brown-sugar-bob
 // Pop Guys Kitchen menu (from the A3 print menu). Editable in the app (菜單 tab).
 export const seedMenu: Menu = {
   currency: '£',
-  migrations: ['drink-rules-1'],
+  migrations: ['drink-rules-1', 'set-parts-1'],
   groups: [
     { id: 'set-drink', name: '套餐飲品', min: 1, max: 1, choices: [
       { id: 'soda', name: '罐裝汽水', price: 0 },
@@ -50,11 +50,16 @@ export const seedMenu: Menu = {
   ],
   categories: [
     { id: 'sets', name: '套餐', items: [
-      { id: 'set-a', name: 'Set A 滷肉飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1350, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'] },
-      { id: 'set-b', name: 'Set B 豬腳飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'] },
-      { id: 'set-c', name: 'Set C 豬腳拌麵 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'] },
-      { id: 'set-d', name: 'Set D 滷肉飯 + 珍珠奶茶', price: 1200, groupIds: ['set-d-main', 'egg', 'boba-choice', 'sweet', 'ice'] },
-      { id: 'set-e', name: 'Set E 鹽酥雞 + 珍珠奶茶', price: 800, groupIds: ['egg', 'boba-choice', 'sweet', 'ice'] },
+      { id: 'set-a', name: 'Set A 滷肉飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1350, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'],
+        parts: [{ name: '滷肉飯', groupIds: ['egg'] }, { name: '鹽酥雞 3件' }, { name: '椒鹽春卷 3件' }, { name: '飲品', groupIds: ['set-drink', 'soda-flavour', 'sweet', 'ice'] }] },
+      { id: 'set-b', name: 'Set B 豬腳飯 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'],
+        parts: [{ name: '豬腳飯', groupIds: ['egg'] }, { name: '鹽酥雞 3件' }, { name: '椒鹽春卷 3件' }, { name: '飲品', groupIds: ['set-drink', 'soda-flavour', 'sweet', 'ice'] }] },
+      { id: 'set-c', name: 'Set C 豬腳拌麵 + 鹽酥雞3件 + 春卷3件 + 飲品', price: 1550, groupIds: ['egg', 'set-drink', 'soda-flavour', 'sweet', 'ice'],
+        parts: [{ name: '豬腳拌麵', groupIds: ['egg'] }, { name: '鹽酥雞 3件' }, { name: '椒鹽春卷 3件' }, { name: '飲品', groupIds: ['set-drink', 'soda-flavour', 'sweet', 'ice'] }] },
+      { id: 'set-d', name: 'Set D 滷肉飯 + 珍珠奶茶', price: 1200, groupIds: ['set-d-main', 'egg', 'boba-choice', 'sweet', 'ice'],
+        parts: [{ name: '飯', groupIds: ['set-d-main', 'egg'] }, { name: '珍珠奶茶', groupIds: ['boba-choice', 'sweet', 'ice'] }] },
+      { id: 'set-e', name: 'Set E 鹽酥雞 + 珍珠奶茶', price: 800, groupIds: ['egg', 'boba-choice', 'sweet', 'ice'],
+        parts: [{ name: '鹽酥雞' }, { name: '珍珠奶茶', groupIds: ['boba-choice', 'sweet', 'ice'] }] },
     ] },
     { id: 'a-la-carte', name: '單點', items: [
       { id: 'pork-trotter-noodles', name: '台式滷豬腳拌麵', price: 1300, groupIds: [] },
@@ -76,8 +81,26 @@ export const seedMenu: Menu = {
 /** Brings a menu saved before the drink rules up to date: sweetness/ice only for milk tea in sets,
  *  and a soda flavour choice. Runs once per menu; returns null when nothing changes. */
 export function upgradeMenu(m: Menu): Menu | null {
-  if (m.migrations?.includes('drink-rules-1')) return null;
+  let changed = false;
   const x: Menu = JSON.parse(JSON.stringify(m));
+  if (!x.migrations?.includes('drink-rules-1')) { drinkRules(x); changed = true; }
+  if (!x.migrations?.includes('set-parts-1')) { setParts(x); changed = true; }
+  return changed ? x : null;
+}
+
+/** Sets get their parts (rice, chicken, spring rolls, drink…) so each can be ticked when packing. */
+function setParts(x: Menu) {
+  x.migrations = [...(x.migrations ?? []), 'set-parts-1'];
+  const seedItems = seedMenu.categories.flatMap((c) => c.items);
+  for (const cat of x.categories)
+    for (const it of cat.items) {
+      const from = seedItems.find((s) => s.id === it.id);
+      if (!from?.parts || it.parts?.length) continue;
+      it.parts = from.parts.map((p) => ({ name: p.name, groupIds: (p.groupIds ?? []).filter((g) => it.groupIds.includes(g)) }));
+    }
+}
+
+function drinkRules(x: Menu) {
   x.migrations = [...(x.migrations ?? []), 'drink-rules-1'];
   const setDrink = x.groups.find((g) => g.id === 'set-drink');
   if (setDrink) {
@@ -94,5 +117,4 @@ export function upgradeMenu(m: Menu): Menu | null {
         }
     }
   }
-  return x;
 }
