@@ -6,7 +6,7 @@ export const BOBA_IN_SET = ['set-drink:classic-boba', 'set-drink:brown-sugar-bob
 // Pop Guys Kitchen menu (from the A3 print menu). Editable in the app (菜單 tab).
 export const seedMenu: Menu = {
   currency: '£',
-  migrations: ['drink-rules-1', 'set-parts-1', 'snack-bag-1', 'egg-rice-noodles-1'],
+  migrations: ['drink-rules-1', 'set-parts-1', 'snack-bag-1', 'egg-rice-noodles-1', 'pork-rice-merge-1'],
   groups: [
     { id: 'set-drink', name: '套餐飲品', min: 1, max: 1, choices: [
       { id: 'soda', name: '罐裝汽水', price: 0 },
@@ -33,6 +33,10 @@ export const seedMenu: Menu = {
       { id: 'diet-coke', name: 'Diet Coke', price: 0 },
       { id: 'sprite', name: '雪碧', price: 0 },
       { id: 'fanta', name: '芬達', price: 0 },
+    ] },
+    { id: 'pork-rice-egg', name: '蛋', min: 1, max: 1, choices: [
+      { id: 'braised-egg', name: '滷蛋', price: 0 },
+      { id: 'onsen-egg', name: '溫泉蛋', price: 50 },
     ] },
     { id: 'egg', name: '蛋', min: 0, max: 1, choices: [
       { id: 'braised-egg', name: '滷蛋', price: 0 },
@@ -65,8 +69,8 @@ export const seedMenu: Menu = {
     { id: 'a-la-carte', name: '單點', items: [
       { id: 'pork-trotter-noodles', name: '台式滷豬腳拌麵', price: 1300, groupIds: ['egg'] },
       { id: 'pork-knuckle-rice', name: '台式滷豬腳飯', price: 1300, groupIds: ['egg'] },
-      { id: 'onsen-pork-rice', name: '台式溫泉玉子滷肉飯', price: 1000, groupIds: ['egg'] },
-      { id: 'pork-rice', name: '台式古早滷肉飯', price: 950, groupIds: ['egg'] },
+      // 滷蛋 £9.50, 溫泉蛋 £10.00
+      { id: 'pork-rice', name: '台式滷肉飯', price: 950, groupIds: ['pork-rice-egg'] },
       { id: 'fried-chicken', name: '鹽酥雞', price: 600, groupIds: [] },
       { id: 'spring-rolls', name: '椒鹽春卷', price: 450, groupIds: [] },
     ] },
@@ -88,7 +92,26 @@ export function upgradeMenu(m: Menu): Menu | null {
   if (!x.migrations?.includes('set-parts-1')) { setParts(x); changed = true; }
   if (!x.migrations?.includes('snack-bag-1')) { snackBag(x); changed = true; }
   if (!x.migrations?.includes('egg-rice-noodles-1')) { eggRiceNoodles(x); changed = true; }
+  if (!x.migrations?.includes('pork-rice-merge-1')) { porkRiceMerge(x); changed = true; }
   return changed ? x : null;
+}
+
+/** The two braised pork rice dishes become one, where the egg is picked: 滷蛋 £9.50, 溫泉蛋 £10.00. */
+function porkRiceMerge(x: Menu) {
+  x.migrations = [...(x.migrations ?? []), 'pork-rice-merge-1'];
+  for (const cat of x.categories) {
+    const a = cat.items.findIndex((i) => i.id === 'onsen-pork-rice');
+    const b = cat.items.findIndex((i) => i.id === 'pork-rice');
+    if (a < 0 || b < 0) continue;
+    if (!x.groups.some((g) => g.id === 'pork-rice-egg')) {
+      const g = seedMenu.groups.find((g) => g.id === 'pork-rice-egg')!;
+      const at = x.groups.findIndex((g) => g.id === 'egg');
+      x.groups.splice(at >= 0 ? at : x.groups.length, 0, JSON.parse(JSON.stringify(g)));
+    }
+    const merged = { id: 'pork-rice', name: '台式滷肉飯', price: 950, groupIds: ['pork-rice-egg'] };
+    cat.items[Math.min(a, b)] = merged;
+    cat.items.splice(Math.max(a, b), 1);
+  }
 }
 
 /** Egg only with rice or noodles: not in Set E (fried chicken + milk tea); added to the noodles. */
