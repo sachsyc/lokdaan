@@ -12,6 +12,7 @@ export function OrderScreen({ menu, onPlaced }: { menu: Menu; onPlaced: (o: Orde
   const [catId, setCatId] = useState(menu.categories[0]?.id);
   const [cart, setCart] = useState<OrderLine[]>([]);
   const [picking, setPicking] = useState<Item | null>(null);
+  const [custom, setCustom] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [placed, setPlaced] = useState<Order | null>(null);
@@ -72,6 +73,7 @@ export function OrderScreen({ menu, onPlaced }: { menu: Menu; onPlaced: (o: Orde
       <View style={{ flex: 1 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={st.cats}>
           {menu.categories.map((k) => <Chip key={k.id} label={k.name} on={k.id === cat?.id} onPress={() => setCatId(k.id)} />)}
+          <Chip label="✏️ 自訂銀碼" onPress={() => setCustom(true)} />
         </ScrollView>
         <FlatList
           key={cols}
@@ -110,6 +112,8 @@ export function OrderScreen({ menu, onPlaced }: { menu: Menu; onPlaced: (o: Orde
       </Sheet>
 
       {picking && <OptionSheet menu={menu} item={picking} onClose={() => setPicking(null)} onAdd={(l) => { addLine(l); setPicking(null); }} />}
+
+      {custom && <CustomSheet cur={cur} onClose={() => setCustom(false)} onAdd={(l) => { addLine(l); setCustom(false); }} />}
 
       {checkout && (
         <CheckoutSheet
@@ -216,6 +220,34 @@ function OptionSheet({ menu, item, onClose, onAdd }: { menu: Menu; item: Item; o
           style={{ flex: 1 }}
           disabled={missing.length > 0}
           onPress={() => onAdd({ id: uid(), itemId: item.id, name: item.name, unitPrice: unit, options: picked, ...(parts ? { parts } : {}), qty, note: note.trim(), done: false })}
+        />
+      </View>
+    </Sheet>
+  );
+}
+
+// ---------- special order: own amount + what it is ----------
+function CustomSheet({ cur, onClose, onAdd }: { cur: string; onClose: () => void; onAdd: (l: OrderLine) => void }) {
+  const [amount, setAmount] = useState('');
+  const [what, setWhat] = useState('');
+  const [qty, setQty] = useState(1);
+  const price = parseMoney(amount);
+  const ok = price > 0 && what.trim().length > 0;
+  return (
+    <Sheet visible onClose={onClose} title="自訂銀碼">
+      <Field label={`銀碼（${cur}）`} value={amount} onChangeText={setAmount} placeholder="例如 12.00" keyboardType="decimal-pad" autoFocus />
+      <Field label="備註：寫明係乜嘢" value={what} onChangeText={setWhat} placeholder="例如 Set A 走春卷、朋友價" maxLength={80} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Pressable style={st.qb} onPress={() => setQty((q) => Math.max(1, q - 1))}><Text style={st.qbT}>−</Text></Pressable>
+        <Text style={[st.qty, { fontSize: 22 }]}>{qty}</Text>
+        <Pressable style={st.qb} onPress={() => setQty((q) => q + 1)}><Text style={st.qbT}>＋</Text></Pressable>
+        <Btn
+          label={!price ? '請入銀碼' : !what.trim() ? '請寫備註' : `加入 ${money(price * qty, cur)}`}
+          kind="red"
+          big
+          style={{ flex: 1 }}
+          disabled={!ok}
+          onPress={() => onAdd({ id: uid(), itemId: `custom-${uid()}`, name: `✏️ ${what.trim()}`, unitPrice: price, options: [], qty, note: '', done: false })}
         />
       </View>
     </Sheet>
