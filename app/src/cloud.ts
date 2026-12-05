@@ -10,6 +10,7 @@ import {
   doc,
   getDoc,
   getDocFromCache,
+  getDocFromServer,
   initializeFirestore,
   memoryLocalCache,
   onSnapshot,
@@ -77,6 +78,16 @@ export async function startFirebase(cfg: FirebaseOptions) {
   });
   if (emulator) connectFirestoreEmulator(db, 'localhost', 8085);
   return auth;
+}
+
+/** After sign-in: can this account read the shop's data? 'offline' when the server can't be reached. */
+export async function checkAccess(): Promise<'ok' | 'denied' | 'offline'> {
+  try {
+    await withTimeout(getDocFromServer(doc(db!, 'meta', 'menu')), 8000);
+    return 'ok';
+  } catch (e: any) {
+    return String(e?.code ?? e).includes('permission-denied') ? 'denied' : 'offline';
+  }
 }
 
 export const signIn = (email: string, password: string) => FA.signInWithEmailAndPassword(auth!, email.trim(), password);
